@@ -52,8 +52,8 @@ private actor RecentFileCache {
         return entries.values
             .map(\.record)
             .filter {
-                TextNormalizer.normalize($0.displayName).contains(normalizedQuery)
-                    || TextNormalizer.normalize($0.url.path).contains(normalizedQuery)
+                TextNormalizer.matches(normalizedQuery, in: $0.displayName)
+                    || TextNormalizer.matches(normalizedQuery, in: $0.url.path)
             }
             .sorted {
                 let left = $0.modifiedAt ?? .distantPast

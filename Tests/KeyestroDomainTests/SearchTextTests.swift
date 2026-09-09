@@ -6,6 +6,29 @@ import Testing
     #expect(TextNormalizer.normalize("  Ｋéyestro\n\tAPP ", locale: Locale(identifier: "en_US")) == "keyestro app")
 }
 
+@Test func pronunciationSearchMatchesSpacedAndJoinedMandarinPinyin() {
+    let joined = FuzzyMatcher.evaluate(query: "qishui", title: "汽水", aliases: [])
+    let spaced = FuzzyMatcher.evaluate(query: "qi shui", title: "汽水", aliases: [])
+
+    #expect(joined.tier == .metadata)
+    #expect(joined.matchedAliasRole == .translation)
+    #expect(spaced.tier == .metadata)
+    #expect(TextNormalizer.matches("qishui", in: "冰镇汽水"))
+}
+
+@Test func pronunciationSearchDoesNotWeakenLiteralMatchesOrExactPolicies() {
+    let literal = FuzzyMatcher.evaluate(query: "qishui", title: "qishui", aliases: [])
+    let exactOnly = FuzzyMatcher.evaluate(
+        query: "qishui",
+        title: "Unrelated",
+        aliases: [SearchAlias(value: "汽水", role: .userAlias, matchPolicy: .exact)]
+    )
+
+    #expect(literal.tier == .exact)
+    #expect(literal.matchedAliasRole == nil)
+    #expect(exactOnly.tier == .none)
+}
+
 @Test func queryPrefixIsIgnoredDuringComposition() {
     #expect(QueryParser.parse("/文档", isComposing: true).mode == .all)
     #expect(QueryParser.parse("/文档", isComposing: false).mode == .files)

@@ -25,7 +25,7 @@ struct CaptureProvider: LauncherProvider {
             (.recognizeText, "Capture Area and Recognize Text", "Vision OCR runs entirely on this Mac", "text.viewfinder"),
         ]
         let items = commands.filter { command in
-            query.isEmpty || TextNormalizer.normalize("\(command.1) \(command.2) screenshot ocr").contains(query)
+            query.isEmpty || TextNormalizer.matches(query, in: "\(command.1) \(command.2) screenshot ocr")
         }.map { operation, title, subtitle, symbol in
             let itemID = ItemID(providerID: Self.providerID, providerStableID: operation.rawValue)
             let action = ActionDescriptor(id: "run", title: title, icon: .systemSymbol(symbol), risk: .safe)

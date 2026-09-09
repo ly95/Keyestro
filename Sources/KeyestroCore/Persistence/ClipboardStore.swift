@@ -83,7 +83,19 @@ private struct ClipboardMemoryEntry: Sendable {
     let stored: StoredClipboardItem
     let content: ClipboardContent?
     let thumbnailPNG: Data?
-    let searchableText: String
+    let searchVariants: [String]
+
+    init(
+        stored: StoredClipboardItem,
+        content: ClipboardContent?,
+        thumbnailPNG: Data?,
+        searchableText: String
+    ) {
+        self.stored = stored
+        self.content = content
+        self.thumbnailPNG = thumbnailPNG
+        searchVariants = TextNormalizer.searchVariants(searchableText)
+    }
 }
 
 extension LauncherDatabase {
@@ -628,7 +640,7 @@ public actor ClipboardStore {
         let matches = memory.values
             .filter { entry in
                 (contentType == nil || entry.stored.contentType == contentType)
-                    && (normalized.isEmpty || TextNormalizer.normalize(entry.searchableText).contains(normalized))
+                    && (normalized.isEmpty || entry.searchVariants.contains { $0.contains(normalized) })
             }
             .sorted { lhs, rhs in
                 if lhs.stored.lastCopiedAt != rhs.stored.lastCopiedAt {

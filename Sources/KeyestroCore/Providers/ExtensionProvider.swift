@@ -213,9 +213,10 @@ public struct ExtensionProvider: LauncherProvider, LauncherProviderPrewarming {
         }
         .filter { registration, command in
             normalized.isEmpty
-                || TextNormalizer.normalize(
-                    ([registration.manifest.name, command.title] + command.keywords).joined(separator: " ")
-                ).contains(normalized)
+                || TextNormalizer.matches(
+                    normalized,
+                    in: ([registration.manifest.name, command.title] + command.keywords).joined(separator: " ")
+                )
         }
         .prefix(DomainLimits.candidatesPerProvider)
         .map { registration, command in

@@ -77,7 +77,7 @@ final class LauncherViewModel: ObservableObject {
 
     var visibleActions: [ActionDescriptor] {
         guard let actions = selectedItem?.actions else { return [] }
-        let normalizedQuery = actionQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normalizedQuery = TextNormalizer.normalize(actionQuery)
         let matches = actions.filter { action in
             guard !normalizedQuery.isEmpty else { return true }
             let searchable = [
@@ -85,8 +85,8 @@ final class LauncherViewModel: ObservableObject {
                 actionDetail(for: action),
                 action.confirmationTarget ?? "",
                 action.id.rawValue,
-            ].joined(separator: " ").lowercased()
-            return searchable.contains(normalizedQuery)
+            ].joined(separator: " ")
+            return TextNormalizer.matches(normalizedQuery, in: searchable)
         }
         return matches.filter { $0.risk != .destructive }
             + matches.filter { $0.risk == .destructive }

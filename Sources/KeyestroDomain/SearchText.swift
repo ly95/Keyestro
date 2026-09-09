@@ -22,6 +22,38 @@ public enum TextNormalizer {
         return normalize(separated, locale: locale).split(separator: " ").map(String.init)
     }
 
+    /// Returns whether normalized candidate text or its Mandarin romanization contains the query.
+    public static func matches(_ query: String, in candidate: String, locale: Locale = .current) -> Bool {
+        let normalizedQuery = normalize(query, locale: locale)
+        guard !normalizedQuery.isEmpty else { return true }
+
+        let normalizedCandidate = normalize(candidate, locale: locale)
+        if normalizedCandidate.contains(normalizedQuery) { return true }
+        return pronunciationVariants(candidate, locale: locale).contains { $0.contains(normalizedQuery) }
+    }
+
+    /// Produces normalized literal and pronunciation forms suitable for a reusable in-memory index.
+    public static func searchVariants(_ value: String, locale: Locale = .current) -> [String] {
+        [normalize(value, locale: locale)] + pronunciationVariants(value, locale: locale)
+    }
+
+    /// Produces spaced and joined Pinyin forms for text containing Han ideographs.
+    ///
+    /// Foundation's transliterator supplies tone-marked Mandarin syllables. Normalization removes
+    /// the tone marks, while retaining both `qi shui` and `qishui` forms lets users type naturally.
+    static func pronunciationVariants(_ value: String, locale: Locale = .current) -> [String] {
+        guard containsHanIdeograph(value),
+            let romanized = value.applyingTransform(.toLatin, reverse: false)
+        else { return [] }
+
+        let spaced = normalize(romanized, locale: locale)
+        let original = normalize(value, locale: locale)
+        guard !spaced.isEmpty, spaced != original else { return [] }
+
+        let joined = spaced.replacingOccurrences(of: " ", with: "")
+        return joined == spaced ? [spaced] : [spaced, joined]
+    }
+
     private static func insertCamelCaseBoundaries(_ value: String) -> String {
         var output = ""
         var previousWasLowercaseOrNumber = false
@@ -34,6 +66,18 @@ public enum TextNormalizer {
             previousWasLowercaseOrNumber = character.isLowercase || character.isNumber
         }
         return output
+    }
+
+    private static func containsHanIdeograph(_ value: String) -> Bool {
+        value.unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF,
+                0x20000...0x2FA1F, 0x30000...0x323AF:
+                true
+            default:
+                false
+            }
+        }
     }
 }
 
@@ -155,6 +199,12 @@ public enum FuzzyMatcher {
             tokens: TextNormalizer.tokens(title, locale: locale),
             policy: .fuzzy
         )
+        strongest = strongestEvaluation(
+            strongest,
+            withPronunciationsOf: title,
+            query: normalizedQuery,
+            locale: locale
+        )
 
         for alias in aliases {
             let normalizedAlias = TextNormalizer.normalize(alias.value, locale: locale)
@@ -169,8 +219,38 @@ public enum FuzzyMatcher {
             if isStronger(candidate, than: strongest) {
                 strongest = candidate
             }
+            if alias.matchPolicy == .fuzzy, alias.role != .technical {
+                strongest = strongestEvaluation(
+                    strongest,
+                    withPronunciationsOf: alias.value,
+                    query: normalizedQuery,
+                    locale: locale
+                )
+            }
         }
 
+        return strongest
+    }
+
+    private static func strongestEvaluation(
+        _ current: MatchEvaluation,
+        withPronunciationsOf value: String,
+        query: String,
+        locale: Locale
+    ) -> MatchEvaluation {
+        var strongest = current
+        for pronunciation in TextNormalizer.pronunciationVariants(value, locale: locale) {
+            let primary = primaryEvaluation(
+                query: query,
+                candidate: pronunciation,
+                tokens: pronunciation.split(separator: " ").map(String.init),
+                policy: .fuzzy
+            )
+            let candidate = aliasEvaluation(primary, role: .translation)
+            if isStronger(candidate, than: strongest) {
+                strongest = candidate
+            }
+        }
         return strongest
     }
 
