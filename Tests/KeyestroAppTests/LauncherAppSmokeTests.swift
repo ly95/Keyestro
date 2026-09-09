@@ -393,6 +393,24 @@ import Testing
             commandModified: true
         ) == .command(.submitSecondary)
     )
+    #expect(
+        LauncherKeyInterpreter.interpret(
+            selector: #selector(NSResponder.deleteBackward(_:)),
+            isComposing: false,
+            isRepeat: false,
+            commandModified: false,
+            textIsEmpty: true
+        ) == .command(.deleteBackwardOnEmpty)
+    )
+    #expect(
+        LauncherKeyInterpreter.interpret(
+            selector: #selector(NSResponder.deleteBackward(_:)),
+            isComposing: false,
+            isRepeat: false,
+            commandModified: false,
+            textIsEmpty: false
+        ) == .passThrough
+    )
     #expect(LauncherKeyInterpreter.commandEquivalent(key: "1", commandModified: true, isComposing: false) == .executeIndex(0))
     #expect(LauncherKeyInterpreter.commandEquivalent(key: "0", commandModified: true, isComposing: false) == .executeIndex(9))
     #expect(LauncherKeyInterpreter.commandEquivalent(key: "a", commandModified: true, isComposing: false) == .selectAll)

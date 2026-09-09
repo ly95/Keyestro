@@ -215,6 +215,37 @@ func clipboardOpenActionsButtonDisabledStateMirrorsModelExecutability() async th
 }
 
 @Test @MainActor
+func clipboardEmptyDeleteReturnsFromActionsToResults() async throws {
+    let fixture = try ClipboardPanelFixture()
+    defer { fixture.remove() }
+    fixture.settings.clipboardEnabled = true
+    await fixture.store.initialize(enabled: true)
+    let itemID = try #require(
+        (await fixture.store.capture(.text("empty-delete-from-actions"), sourceBundleIdentifier: nil)).successValue
+    )
+    let model = fixture.makeModel()
+    defer { model.didDismiss() }
+    model.invoke(context: QueryContext())
+    try await waitForClipboardPanel {
+        model.selectedItemID == itemID && model.canExecuteSelectedEntry
+    }
+
+    model.openActions()
+    #expect(model.layer == .actions)
+    model.queryDidChange("empty", isComposing: false)
+    #expect(!model.handleDeleteBackwardOnEmpty())
+    #expect(model.layer == .actions)
+
+    model.queryDidChange("", isComposing: false)
+    #expect(model.handleDeleteBackwardOnEmpty())
+
+    #expect(model.layer == .results)
+    #expect(model.pendingConfirmation == nil)
+    #expect(!model.handleDeleteBackwardOnEmpty())
+    try await waitForClipboardPanel { !model.isSearching && model.selectedItemID == itemID }
+}
+
+@Test @MainActor
 func clipboardPasteFallbackLocalizesOnlyAnUnavailableTargetInSimplifiedChinese() throws {
     let zhHansTranslations = try keyestroAppTranslations(localeIdentifier: "zh-Hans")
     let localize: (String) -> String = { key in

@@ -383,6 +383,17 @@ final class ClipboardPanelViewModel: ObservableObject {
         }
     }
 
+    func handleDeleteBackwardOnEmpty() -> Bool {
+        guard query.isEmpty,
+            pendingConfirmation == nil,
+            !isExecuting,
+            layer != .results
+        else { return false }
+        layer = .results
+        requestQueryFocus(selectAll: false)
+        return true
+    }
+
     func toggleSensitivePreview(_ id: String) {
         guard entries.first(where: { $0.id == id })?.isSensitive == true else { return }
         if revealedSensitiveItemIDs.remove(id) == nil { revealedSensitiveItemIDs.insert(id) }

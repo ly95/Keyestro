@@ -912,7 +912,7 @@ struct LauncherView: View {
             return model.executeActionShortcut(key: "c", modifiers: [.command])
         case let .actionShortcut(key, modifiers):
             return model.executeActionShortcut(key: key, modifiers: modifiers)
-        case .openFilters, .deleteSelection: return false
+        case .openFilters, .deleteSelection, .deleteBackwardOnEmpty: return false
         case let .executeIndex(index): model.executeVisibleResult(at: index)
         case .tab: model.enterParameterForm()
         }

@@ -832,6 +832,7 @@ struct ClipboardPanelView: View {
         case .openActions: model.openActions()
         case .copySelection: model.executeSecondary()
         case .deleteSelection: model.requestDeleteSelected()
+        case .deleteBackwardOnEmpty: return model.handleDeleteBackwardOnEmpty()
         case .escape: model.handleEscape()
         case .selectAll: model.requestQueryFocus(selectAll: true)
         case .actionShortcut, .openSettings, .executeIndex, .tab: return false

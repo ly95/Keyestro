@@ -16,6 +16,7 @@ enum LauncherCommand: Equatable {
     case copySelection
     case actionShortcut(key: String, modifiers: Set<KeyModifier>)
     case deleteSelection
+    case deleteBackwardOnEmpty
     case executeIndex(Int)
     case tab
 }
@@ -133,12 +134,15 @@ enum LauncherKeyInterpreter {
         selector: Selector,
         isComposing: Bool,
         isRepeat: Bool,
-        commandModified: Bool
+        commandModified: Bool,
+        textIsEmpty: Bool = false
     ) -> LauncherCommandInterpretation {
         guard !isComposing else { return .passThrough }
         switch selector {
         case #selector(NSResponder.moveUp(_:)): return .command(.moveUp)
         case #selector(NSResponder.moveDown(_:)): return .command(.moveDown)
+        case #selector(NSResponder.deleteBackward(_:)):
+            return textIsEmpty ? .command(.deleteBackwardOnEmpty) : .passThrough
         case #selector(NSResponder.insertNewline(_:)):
             return isRepeat ? .swallow : .command(commandModified ? .submitSecondary : .submit)
         case #selector(NSResponder.cancelOperation(_:)): return .command(.escape)
@@ -402,7 +406,8 @@ private struct LauncherSearchTextField: NSViewRepresentable {
                 selector: commandSelector,
                 isComposing: textView.hasMarkedText(),
                 isRepeat: event?.isARepeat == true,
-                commandModified: event?.modifierFlags.contains(.command) == true
+                commandModified: event?.modifierFlags.contains(.command) == true,
+                textIsEmpty: textView.string.isEmpty
             )
             switch interpretation {
             case .passThrough: return false
